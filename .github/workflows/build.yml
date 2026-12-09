@@ -1,0 +1,46 @@
+name: Build Fuwari
+
+on:
+  push:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Carthage
+        run: |
+          if ! command -v carthage >/dev/null 2>&1; then
+            brew install carthage
+          fi
+
+      - name: Build Carthage dependencies
+        run: carthage bootstrap --platform macOS --use-xcframeworks
+
+      - name: Build Fuwari.app (Release)
+        run: |
+          xcodebuild \
+            -project Fuwari.xcodeproj \
+            -scheme Fuwari \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" \
+            DEVELOPMENT_TEAM="" \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package Fuwari.app
+        run: |
+          mkdir -p dist
+          cp -R build/Build/Products/Release/Fuwari.app dist/
+          ditto -c -k --sequesterRsrc --keepParent dist/Fuwari.app dist/Fuwari-custom.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fuwari-custom
+          path: dist/Fuwari-custom.zip
