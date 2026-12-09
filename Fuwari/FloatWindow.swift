@@ -31,6 +31,10 @@ class FloatWindow: NSWindow {
     private var popUpLabel = NSTextField()
     private var windowScale = CGFloat(1.0)
     private var windowOpacity = CGFloat(1.0)
+    private var isCompact = false
+    private var isTogglingCompact = false
+    private var restoredFrame = NSRect()
+    private var mouseDownScreenLocation: NSPoint?
     private var spaceMode = SpaceMode.all {
         didSet {
             collectionBehavior = spaceMode.getCollectionBehavior()
@@ -71,6 +75,7 @@ class FloatWindow: NSWindow {
     private let maxWindowScale = CGFloat(2.5)
     private let buttonOpacity = CGFloat(0.5)
     private let buttonOpacityDuration = TimeInterval(0.3)
+    private let compactSize = NSSize(width: 64, height: 64)
     
     init(contentRect: NSRect, styleMask style: NSWindow.StyleMask = [.borderless, .resizable], backing bufferingType: NSWindow.BackingStoreType = .buffered, defer flag: Bool = false, image: CGImage, spaceMode: SpaceMode) {
         super.init(contentRect: contentRect, styleMask: style, backing: bufferingType, defer: flag)
@@ -148,9 +153,15 @@ class FloatWindow: NSWindow {
     }
     
     func windowDidResize(_ notification: Notification) {
-        windowScale = frame.width > frame.height ? frame.height / originalRect.height : frame.width / originalRect.width
         closeButton.frame = NSRect(x: 4, y: frame.height - 20, width: 16, height: 16)
         spaceButton.frame = NSRect(x: frame.width - 20, y: frame.height - 20, width: 16, height: 16)
+        if isTogglingCompact || (isCompact && frame.size == compactSize) {
+            return
+        }
+        if isCompact {
+            isCompact = false
+        }
+        windowScale = frame.width > frame.height ? frame.height / originalRect.height : frame.width / originalRect.width
         showPopUp(text: "\(Int(windowScale * 100))%")
     }
     
@@ -254,6 +265,7 @@ class FloatWindow: NSWindow {
     }
   
     override func mouseDown(with event: NSEvent) {
+        mouseDownScreenLocation = NSEvent.mouseLocation
         let movingOpacity = defaults.float(forKey: Constants.UserDefaults.movingOpacity)
         if movingOpacity < 1 {
             alphaValue = CGFloat(movingOpacity)
@@ -266,9 +278,12 @@ class FloatWindow: NSWindow {
         alphaValue = windowOpacity
         closeButton.alphaValue = buttonOpacity
         spaceButton.alphaValue = buttonOpacity
-        // Double click to close
-        if event.clickCount >= 2 {
-            closeWindow()
+        // Double click to shrink/restore (SETUNA-style compact mode)
+        let mouseUpLocation = NSEvent.mouseLocation
+        let movedDistance = mouseDownScreenLocation.map { hypot(mouseUpLocation.x - $0.x, mouseUpLocation.y - $0.y) } ?? 0
+        mouseDownScreenLocation = nil
+        if event.clickCount == 2 && movedDistance <= 4.0 {
+            toggleCompactSize()
         }
     }
     
@@ -306,6 +321,7 @@ class FloatWindow: NSWindow {
     }
     
     @objc private func zoomInWindow() {
+        if isCompact { return }
         let scale = floor((windowScale + windowScaleInterval) * 100) / 100
         if scale <= maxWindowScale {
             windowScale = scale
@@ -316,6 +332,7 @@ class FloatWindow: NSWindow {
     }
     
     @objc private func zoomOutWindow() {
+        if isCompact { return }
         let scale = floor((windowScale - windowScaleInterval) * 100) / 100
         if scale >= minWindowScale {
             windowScale = scale
@@ -331,6 +348,7 @@ class FloatWindow: NSWindow {
     }
     
     @objc private func resetWindowScale() {
+        if isCompact { return }
         let diffScale = 1.0 - windowScale
         windowScale = CGFloat(1.0)
         setFrame(NSRect(x: frame.origin.x - (originalRect.width * diffScale / 2), y: frame.origin.y - (originalRect.height * diffScale / 2), width: originalRect.width * windowScale, height: originalRect.height * windowScale), display: true, animate: true)
@@ -338,8 +356,35 @@ class FloatWindow: NSWindow {
     }
     
     @objc private func resetWindow() {
+        isCompact = false
         windowScale = CGFloat(1.0)
         setFrame(originalRect, display: true, animate: true)
+    }
+
+    private func toggleCompactSize() {
+        let targetFrame: NSRect
+        if isCompact {
+            targetFrame = NSRect(
+                x: frame.minX,
+                y: frame.maxY - restoredFrame.height,
+                width: restoredFrame.width,
+                height: restoredFrame.height
+            )
+            isCompact = false
+        } else {
+            restoredFrame = frame
+            targetFrame = NSRect(
+                x: frame.minX,
+                y: frame.maxY - compactSize.height,
+                width: compactSize.width,
+                height: compactSize.height
+            )
+            isCompact = true
+        }
+
+        isTogglingCompact = true
+        setFrame(targetFrame, display: true, animate: true)
+        isTogglingCompact = false
     }
 
     @objc private func changeSpaceModeAll() {
@@ -377,8 +422,11 @@ class FloatWindow: NSWindow {
     }
     
     internal override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(zoomInWindow) || menuItem.action == #selector(zoomOutWindow) {
+            return !isCompact
+        }
         if menuItem.action == #selector(resetWindowScale) {
-            return windowScale != CGFloat(1.0)
+            return !isCompact && windowScale != CGFloat(1.0)
         }
         return true
     }
