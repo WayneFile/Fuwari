@@ -7,12 +7,11 @@
 //
 
 import Cocoa
-import LaunchAtLogin
 
 class GeneralPreferenceViewController: NSViewController {
     private let defaults = UserDefaults.standard
     
-    @objc dynamic var launchAtLogin = LaunchAtLogin.kvo
+    @objc dynamic var launchAtLogin = LoginItemHelper.shared
     @IBOutlet weak var movingOpacityValue: NSTextField!
     
     @IBAction func sliderValue(_ sender: NSSlider) {

@@ -48,6 +48,10 @@
 
 "Close" = "閉じる";
 
+"Close All" = "すべて閉じる";
+
+"Launch at Login" = "ログイン時に起動";
+
 "Zoom Reset" = "元のサイズに戻す";
 
 "Zoom In" = "ズームイン";

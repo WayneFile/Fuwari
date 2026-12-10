@@ -14,6 +14,7 @@ import Carbon
 protocol FloatDelegate: AnyObject {
     func save(floatWindow: FloatWindow, image: CGImage)
     func close(floatWindow: FloatWindow)
+    func closeAll()
 }
 
 class FloatWindow: NSWindow {
@@ -111,6 +112,14 @@ class FloatWindow: NSWindow {
             closeButton.imageScaling = .scaleProportionallyDown
             closeButton.isBordered = false
             closeButton.alphaValue = 0.0
+            closeButton.wantsLayer = true
+            closeButton.shadow = {
+                let shadow = NSShadow()
+                shadow.shadowColor = NSColor.black.withAlphaComponent(0.75)
+                shadow.shadowOffset = NSSize(width: 0, height: -1)
+                shadow.shadowBlurRadius = 2.0
+                return shadow
+            }()
             closeButton.target = self
             closeButton.action = #selector(closeWindow)
             contentView?.addSubview(closeButton)
@@ -148,6 +157,9 @@ class FloatWindow: NSWindow {
         menu?.addItem(currentSpaceMenuItem)
         menu?.addItem(NSMenuItem.separator())
         menu?.addItem(NSMenuItem(title: LocalizedString.Close.value, action: #selector(closeWindow), keyEquivalent: "w"))
+        let closeAllMenuItem = NSMenuItem(title: LocalizedString.CloseAll.value, action: #selector(closeAllWindows), keyEquivalent: "w")
+        closeAllMenuItem.keyEquivalentModifierMask = [.command, .option]
+        menu?.addItem(closeAllMenuItem)
         
         fadeWindow(isIn: true)
     }
@@ -221,7 +233,11 @@ class FloatWindow: NSWindow {
             case .minus, .keypadMinus:
                 zoomOutWindow()
             case .w:
-                closeWindow()
+                if event.modifierFlags.contains(.option) {
+                    closeAllWindows()
+                } else {
+                    closeWindow()
+                }
             default:
                 break
             }
@@ -401,6 +417,10 @@ class FloatWindow: NSWindow {
     
     @objc private func closeWindow() {
         floatDelegate?.close(floatWindow: self)
+    }
+
+    @objc private func closeAllWindows() {
+        floatDelegate?.closeAll()
     }
     
     private func showPopUp(text: String, duration: Double = 0.5, interval: Double = 0.5) {

@@ -19,6 +19,7 @@ class ViewController: NSViewController, NSWindowDelegate {
         super.viewDidLoad()
 
         NotificationCenter.default.addObserver(self, selector: #selector(startCapture), name: Notification.Name(rawValue: Constants.Notification.capture), object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handleCloseAll), name: Notification.Name(rawValue: Constants.Notification.closeAll), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(NSWindowDelegate.windowDidResize(_:)), name: NSWindow.didResizeNotification, object: nil)
         
         oldApp = NSWorkspace.shared.frontmostApplication
@@ -56,6 +57,7 @@ class ViewController: NSViewController, NSWindowDelegate {
     
     deinit {
         NotificationCenter.default.removeObserver(self, name: Notification.Name(rawValue: Constants.Notification.capture), object: nil)
+        NotificationCenter.default.removeObserver(self, name: Notification.Name(rawValue: Constants.Notification.closeAll), object: nil)
     }
     
     private func createFloatWindow(rect: NSRect, image: CGImage, spaceMode: SpaceMode) {
@@ -67,6 +69,10 @@ class ViewController: NSViewController, NSWindowDelegate {
     
     @objc private func startCapture() {
         ScreenshotManager.shared.startCapture(spaceMode: .all)
+    }
+
+    @objc private func handleCloseAll() {
+        closeAll()
     }
     
     func windowDidResize(_ notification: Notification) {
@@ -90,6 +96,15 @@ extension ViewController: FloatDelegate {
         if windowControllers.count == 0 {
             oldApp?.activate(options: .activateIgnoringOtherApps)
         }
+    }
+
+    func closeAll() {
+        let windows = windowControllers
+        windowControllers.removeAll()
+        for floatWindow in windows {
+            floatWindow.fadeWindow(isIn: false)
+        }
+        oldApp?.activate(options: .activateIgnoringOtherApps)
     }
 
     func save(floatWindow: FloatWindow, image: CGImage) {

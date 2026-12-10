@@ -48,6 +48,10 @@
 
 "Close" = "Close";
 
+"Close All" = "Close All";
+
+"Launch at Login" = "Launch at Login";
+
 "Zoom Reset" = "Reset to Original Size";
 
 "Zoom In" = "Zoom In";

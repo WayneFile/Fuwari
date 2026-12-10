@@ -26,6 +26,8 @@ enum LocalizedString: String {
     case UploadTextBody    = "Upload Text Body"
     case Copy              = "Copy"
     case Close             = "Close"
+    case CloseAll          = "Close All"
+    case LaunchAtLogin     = "Launch at Login"
     case ResetWindow       = "Reset Window"
     case ZoomReset         = "Zoom Reset"
     case ZoomIn            = "Zoom In"

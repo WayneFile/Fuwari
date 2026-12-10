@@ -10,6 +10,37 @@ import Cocoa
 import Carbon
 import Magnet
 import LaunchAtLogin
+import ServiceManagement
+
+final class LoginItemHelper: NSObject {
+    static let shared = LoginItemHelper()
+
+    @objc dynamic var isEnabled: Bool {
+        get {
+            if #available(macOS 13.0, *) {
+                return SMAppService.mainApp.status == .enabled
+            }
+            return LaunchAtLogin.isEnabled
+        }
+        set {
+            willChangeValue(for: \.isEnabled)
+            if #available(macOS 13.0, *) {
+                do {
+                    if newValue {
+                        try SMAppService.mainApp.register()
+                    } else {
+                        try SMAppService.mainApp.unregister()
+                    }
+                } catch {
+                    NSLog("Failed to update Launch at Login: \(error)")
+                }
+            } else {
+                LaunchAtLogin.isEnabled = newValue
+            }
+            didChangeValue(for: \.isEnabled)
+        }
+    }
+}
 
 @NSApplicationMain
 class AppDelegate: NSObject, NSApplicationDelegate {
@@ -26,7 +57,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         // Show Login Item
-        if !LaunchAtLogin.isEnabled && !defaults.bool(forKey: Constants.UserDefaults.suppressAlertForLoginItem) {
+        if !LoginItemHelper.shared.isEnabled && !defaults.bool(forKey: Constants.UserDefaults.suppressAlertForLoginItem) {
             promptToAddLoginItems()
         }
         
@@ -53,6 +84,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     @objc func capture() {
         NotificationCenter.default.post(name: NSNotification.Name(rawValue: Constants.Notification.capture), object: nil)
+    }
+
+    @objc func closeAll() {
+        NotificationCenter.default.post(name: NSNotification.Name(rawValue: Constants.Notification.closeAll), object: nil)
     }
     
     @objc func quit() {
@@ -85,7 +120,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         //  Launch on system startup
         if alert.runModal() == NSApplication.ModalResponse.alertFirstButtonReturn {
-            LaunchAtLogin.isEnabled = true
+            LoginItemHelper.shared.isEnabled = true
         }
         // Do not show this message again
         if alert.suppressionButton?.state == .on {
