@@ -19,7 +19,9 @@ jobs:
           fi
 
       - name: Build Carthage dependencies
-        run: carthage bootstrap --platform macOS --use-xcframeworks
+        run: |
+          echo "MACOSX_DEPLOYMENT_TARGET = 10.13" > /tmp/carthage.xcconfig
+          XCODE_XCCONFIG_FILE=/tmp/carthage.xcconfig carthage bootstrap --platform macOS --use-xcframeworks --no-use-binaries
 
       - name: Build Fuwari.app (Release)
         run: |
