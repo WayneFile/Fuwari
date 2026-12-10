@@ -25,9 +25,28 @@ final class HotKeyManager: NSObject {
         }
     }()
     private(set) var captureHotKey: HotKey?
+    private var closeAllHotKey: HotKey?
     
     func configure() {
         registerHotKey(keyCombo: captureKeyCombo)
+    }
+
+    func registerCloseAllHotKey() {
+        guard closeAllHotKey == nil,
+              let keyCombo = KeyCombo(key: .w, cocoaModifiers: [.command, .option]) else { return }
+        let hotKey = HotKey(identifier: Constants.HotKey.closeAll, keyCombo: keyCombo, target: self, action: #selector(triggerCloseAll))
+        hotKey.register()
+        closeAllHotKey = hotKey
+    }
+
+    func unregisterCloseAllHotKey() {
+        guard closeAllHotKey != nil else { return }
+        HotKeyCenter.shared.unregisterHotKey(with: Constants.HotKey.closeAll)
+        closeAllHotKey = nil
+    }
+
+    @objc private func triggerCloseAll() {
+        NotificationCenter.default.post(name: NSNotification.Name(rawValue: Constants.Notification.closeAll), object: nil)
     }
 }
 

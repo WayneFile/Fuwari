@@ -32,6 +32,7 @@ struct Constants {
     }
     
     struct HotKey {
-        static let capture = "capture"
+        static let capture  = "capture"
+        static let closeAll = "closeAll"
     }
 }

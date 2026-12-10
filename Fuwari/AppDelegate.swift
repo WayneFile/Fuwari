@@ -56,6 +56,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        if let bundleIdentifier = Bundle.main.bundleIdentifier {
+            let runningInstances = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier)
+            if runningInstances.contains(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
+                NSApp.terminate(nil)
+                return
+            }
+        }
+
         // Show Login Item
         if !LoginItemHelper.shared.isEnabled && !defaults.bool(forKey: Constants.UserDefaults.suppressAlertForLoginItem) {
             promptToAddLoginItems()

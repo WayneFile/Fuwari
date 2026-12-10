@@ -64,6 +64,7 @@ class ViewController: NSViewController, NSWindowDelegate {
         let floatWindow = FloatWindow(contentRect: rect, image: image, spaceMode: spaceMode)
         floatWindow.floatDelegate = self
         windowControllers.append(floatWindow)
+        HotKeyManager.shared.registerCloseAllHotKey()
         NSApp.activate(ignoringOtherApps: true)
     }
     
@@ -87,6 +88,9 @@ extension ViewController: FloatDelegate {
                 floatWindow.fadeWindow(isIn: false) {
                     guard let index = self.windowControllers.firstIndex(where: {$0 === floatWindow}) else { return }
                     self.windowControllers.remove(at: index)
+                    if self.windowControllers.isEmpty {
+                        HotKeyManager.shared.unregisterCloseAllHotKey()
+                    }
                     self.windowControllers.last?.makeKey()
                 }
             }
@@ -101,6 +105,7 @@ extension ViewController: FloatDelegate {
     func closeAll() {
         let windows = windowControllers
         windowControllers.removeAll()
+        HotKeyManager.shared.unregisterCloseAllHotKey()
         for floatWindow in windows {
             floatWindow.fadeWindow(isIn: false)
         }

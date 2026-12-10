@@ -177,6 +177,16 @@ class FloatWindow: NSWindow {
         showPopUp(text: "\(Int(windowScale * 100))%")
     }
     
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if flags == [.command, .option],
+           let key = Sauce.shared.key(for: Int(event.keyCode)), key == .w {
+            closeAllWindows()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
     override func keyDown(with event: NSEvent) {
         guard let key = Sauce.shared.key(for: Int(event.keyCode)) else { return }
 
